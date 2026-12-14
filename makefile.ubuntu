@@ -1,0 +1,45 @@
+# name of the compiler 
+FC = mpif90 -fopenmp -O3
+# CC = mpicc -fdefault-real-8
+CC = mpicc
+LINKER = mpif90 -fopenmp
+
+# compiler options
+
+FORMAT_FREE = -ffree-form
+FORMAT_FIXED = -ffixed-form
+
+# Objects list
+
+OBJS_BASE = parallel_class.o hdf5io_class.o
+
+OBJS_MAIN = main.o  
+
+OBJS = ${OBJS_BASE} ${OBJS_MAIN}
+
+# hdf libraries
+# HDF5_DIR is the parallel HDF5 installation.  The default is Ubuntu/Debian's
+# libhdf5-openmpi-dev; for a build in /usr/local use  make HDF5_DIR=/usr/local
+HDF5_DIR ?= /usr/lib/x86_64-linux-gnu/hdf5/openmpi
+HDF_INCLUDE_PATH = -I${HDF5_DIR}/include
+HDF_LIBPATH = -L${HDF5_DIR}/lib -Wl,-rpath,${HDF5_DIR}/lib -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5
+HDF_LIBS = ${HDF_LIBPATH} 
+
+OPTS = ${HDF_INCLUDE_PATH}
+
+# Linkage rule
+main :: ${OBJS} 
+	${LINKER}  ${OBJS} ${HDF_LIBS} -o io.e
+
+clean ::
+	rm -f *.o *.mod io.e
+
+# Compilation rules
+hdf5io_class.o : hdf5io_class.f parallel_class.o
+	${FC} ${OPTS} ${FORMAT_FREE} -c hdf5io_class.f -o hdf5io_class.o
+
+parallel_class.o : parallel_class.f
+	${FC} ${OPTS} ${FORMAT_FREE} -c parallel_class.f -o parallel_class.o
+
+main.o : main.f parallel_class.o hdf5io_class.o 
+	${FC} ${OPTS} ${FORMAT_FREE} -c main.f -o main.o
